@@ -22,6 +22,7 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
 
     private static readonly Lock _lock = new();
     private static readonly int[] _votes = [0, 0];
+    private static bool _isSessionOngoing = false;
     private static readonly Dictionary<string, VoterState> _voters = new();
     private static readonly Dictionary<string, string> _connectionToVoter = new();
 
@@ -134,6 +135,30 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
         }
 
         await Clients.Caller.SendAsync("SyncVotes", votesSnapshot);
+    }
+
+    public async Task GetSessionState()
+    {
+        string state;
+        lock (_lock)
+        {
+            state = _isSessionOngoing ? "Ongoing" : "Loading";
+        }
+
+        await Clients.Caller.SendAsync("SyncSessionState", state);
+    }
+
+    public async Task ToggleSessionState()
+    {
+        string state;
+        lock (_lock)
+        {
+            _isSessionOngoing = !_isSessionOngoing;
+            state = _isSessionOngoing ? "Ongoing" : "Loading";
+        }
+
+        Console.WriteLine($"Session state changed to: {state}");
+        await Clients.All.SendAsync("SyncSessionState", state);
     }
 
     private string ResolveVoterId()

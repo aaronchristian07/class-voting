@@ -2,17 +2,11 @@ import { useEffect, useState } from "react";
 import type { HubConnection } from "@microsoft/signalr";
 import LoadingPage from "./LoadingPage";
 import VotingPage from "./VotingPage";
-import { createVoteConnection } from "../services/websocket";
-
-const State = {
-    Voting: "Voting",
-    Loading: "Loading"
-} as const;
-
-type State = typeof State[keyof typeof State];
+import { createVoteConnection, getSessionState } from "../services/websocket";
+import type { SessionState } from "../types/types";
 
 const ClientPage = () => {
-    const [currentState, setCurrentState] = useState<State>(State.Loading);
+    const [currentState, setCurrentState] = useState<SessionState>("Loading");
     const [votes, setVotes] = useState<number[]>([0, 0]);
     const [connection, setConnection] = useState<HubConnection | null>(null);
 
@@ -21,16 +15,33 @@ const ClientPage = () => {
         const conn = createVoteConnection();
 
         const handleSyncVotes = (data: number[]) => {
-            console.log("Vote submitted!");
-            setVotes(data);
+            if (!disposed) {
+                console.log("Vote submitted!");
+                setVotes(data);
+            }
+        };
+
+        const handleSyncSessionState = (state: SessionState) => {
+            if (!disposed) {
+                setCurrentState(state);
+            }
+        };
+
+        const handleReconnected = () => {
+            if (!disposed) {
+                void getSessionState(conn);
+            }
         };
 
         conn.on("SyncVotes", handleSyncVotes);
+        conn.on("SyncSessionState", handleSyncSessionState);
+        conn.onreconnected(handleReconnected);
 
         conn.start()
             .then(() => {
                 if (!disposed) {
                     setConnection(conn);
+                    void getSessionState(conn);
                 }
             })
             .catch((e) => console.error("Connection failed: ", e));
@@ -38,21 +49,14 @@ const ClientPage = () => {
         return () => {
             disposed = true;
             conn.off("SyncVotes", handleSyncVotes);
+            conn.off("SyncSessionState", handleSyncSessionState);
             void conn.stop();
         };
     }, []);
 
-    const toggleState = () => {
-        if (currentState === State.Loading) {
-            setCurrentState(State.Voting);
-        } else {
-            setCurrentState(State.Loading);
-        }
-    }
-
     return (
         <div>
-            {currentState === State.Loading
+            {currentState === "Loading"
                 ? (
                     <LoadingPage />
                 )
@@ -60,8 +64,6 @@ const ClientPage = () => {
                     <VotingPage connection={connection} votes={votes} />
                 )
             }
-
-            <button onClick={toggleState}>Toggle State</button>
         </div>
     )
 }
