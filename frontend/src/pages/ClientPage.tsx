@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import type { HubConnection } from "@microsoft/signalr";
 import LoadingPage from "./LoadingPage";
 import VotingPage from "./VotingPage";
-import { createVoteConnection, getSessionState } from "../services/websocket";
-import type { SessionState } from "../types/types";
+import { createVoteConnection, getMyVote, getSessionState } from "../services/websocket";
+import type { SessionState, Vote } from "../types/types";
 
 const ClientPage = () => {
     const [currentState, setCurrentState] = useState<SessionState>("Loading");
     const [votes, setVotes] = useState<number[]>([0, 0]);
+    const [myVote, setMyVote] = useState<Vote | null>(null);
     const [connection, setConnection] = useState<HubConnection | null>(null);
 
     useEffect(() => {
@@ -27,14 +28,22 @@ const ClientPage = () => {
             }
         };
 
+        const handleSyncMyVote = (vote: Vote | null) => {
+            if (!disposed) {
+                setMyVote(vote);
+            }
+        };
+
         const handleReconnected = () => {
             if (!disposed) {
                 void getSessionState(conn);
+                void getMyVote(conn);
             }
         };
 
         conn.on("SyncVotes", handleSyncVotes);
         conn.on("SyncSessionState", handleSyncSessionState);
+        conn.on("SyncMyVote", handleSyncMyVote);
         conn.onreconnected(handleReconnected);
 
         conn.start()
@@ -42,6 +51,7 @@ const ClientPage = () => {
                 if (!disposed) {
                     setConnection(conn);
                     void getSessionState(conn);
+                    void getMyVote(conn);
                 }
             })
             .catch((e) => console.error("Connection failed: ", e));
@@ -50,6 +60,7 @@ const ClientPage = () => {
             disposed = true;
             conn.off("SyncVotes", handleSyncVotes);
             conn.off("SyncSessionState", handleSyncSessionState);
+            conn.off("SyncMyVote", handleSyncMyVote);
             void conn.stop();
         };
     }, []);
@@ -61,7 +72,7 @@ const ClientPage = () => {
                     <LoadingPage />
                 )
                 : (
-                    <VotingPage connection={connection} votes={votes} />
+                    <VotingPage connection={connection} votes={votes} myVote={myVote} />
                 )
             }
         </div>

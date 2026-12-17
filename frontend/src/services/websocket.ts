@@ -47,3 +47,22 @@ export const toggleSessionState = async (
 ) => {
   await sendHubMethod(connection, "ToggleSessionState");
 };
+
+export const setDefaultVote = async (
+  connection: HubConnection | null,
+  defaultVote: VoteRequestDto["vote"] | null,
+) => {
+  await sendHubMethod(connection, "SetDefaultVote", defaultVote);
+};
+
+export const getDefaultVote = async (
+  connection: HubConnection | null,
+) => {
+  await sendHubMethod(connection, "GetDefaultVote");
+};
+
+export const getMyVote = async (
+  connection: HubConnection | null,
+) => {
+  await sendHubMethod(connection, "GetMyVote");
+};

@@ -2,17 +2,20 @@ import { useEffect, useState } from "react";
 import type { HubConnection } from "@microsoft/signalr";
 import {
     createVoteConnection,
+    getDefaultVote,
     getSessionState,
     getVotes,
+    setDefaultVote,
     toggleSessionState,
 } from "../services/websocket";
-import type { SessionState } from "../types/types";
+import type { SessionState, Vote } from "../types/types";
 
 const HostPage = () => {
     const [sessionState, setSessionState] = useState<SessionState>("Loading");
     const [showFinalResults, setShowFinalResults] = useState<boolean>(false);
     const [votes, setVotes] = useState<number[]>([0, 0]);
     const [finalVotes, setFinalVotes] = useState<number[]>([0, 0]);
+    const [defaultVoteOption, setDefaultVoteOption] = useState<Vote | null>(null);
     const [connection, setConnection] = useState<HubConnection | null>(null);
     const [isConnected, setIsConnected] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
@@ -36,6 +39,12 @@ const HostPage = () => {
             }
         };
 
+        const handleSyncDefaultVote = (vote: Vote | null) => {
+            if (!disposed) {
+                setDefaultVoteOption(vote);
+            }
+        };
+
         const handleReconnecting = () => {
             if (!disposed) {
                 setIsConnected(false);
@@ -47,6 +56,7 @@ const HostPage = () => {
                 setIsConnected(true);
                 void getSessionState(conn);
                 void getVotes(conn);
+                void getDefaultVote(conn);
             }
         };
 
@@ -58,6 +68,7 @@ const HostPage = () => {
 
         conn.on("SyncVotes", handleSyncVotes);
         conn.on("SyncSessionState", handleSyncSessionState);
+        conn.on("SyncDefaultVote", handleSyncDefaultVote);
         conn.onreconnecting(handleReconnecting);
         conn.onreconnected(handleReconnected);
         conn.onclose(handleClose);
@@ -70,6 +81,7 @@ const HostPage = () => {
                     setError(null);
                     void getSessionState(conn);
                     void getVotes(conn);
+                    void getDefaultVote(conn);
                 }
             })
             .catch((e) => {
@@ -83,6 +95,7 @@ const HostPage = () => {
             disposed = true;
             conn.off("SyncVotes", handleSyncVotes);
             conn.off("SyncSessionState", handleSyncSessionState);
+            conn.off("SyncDefaultVote", handleSyncDefaultVote);
             void conn.stop();
         };
     }, []);
@@ -94,6 +107,11 @@ const HostPage = () => {
     const finalYesVotes = finalVotes[0] ?? 0;
     const finalNoVotes = finalVotes[1] ?? 0;
     const finalTotalVotes = finalYesVotes + finalNoVotes;
+
+    const handleDefaultVoteChange = (nextVote: Vote | null) => {
+        setDefaultVoteOption(nextVote);
+        void setDefaultVote(connection, nextVote);
+    };
 
     const handleEndSession = () => {
         setFinalVotes(votes);
@@ -128,7 +146,36 @@ const HostPage = () => {
             ) : (
                 <div>
                     <h3>Session Settings</h3>
-                    <p>Configure your session settings here before starting.</p>
+                    <fieldset disabled={!isConnected}>
+                        <legend>Default Vote on Connect</legend>
+                        <label>
+                            <input
+                                type="radio"
+                                name="default-vote"
+                                checked={defaultVoteOption === null}
+                                onChange={() => handleDefaultVoteChange(null)}
+                            />
+                            None
+                        </label>
+                        <label>
+                            <input
+                                type="radio"
+                                name="default-vote"
+                                checked={defaultVoteOption === "Yes"}
+                                onChange={() => handleDefaultVoteChange("Yes")}
+                            />
+                            Yes
+                        </label>
+                        <label>
+                            <input
+                                type="radio"
+                                name="default-vote"
+                                checked={defaultVoteOption === "No"}
+                                onChange={() => handleDefaultVoteChange("No")}
+                            />
+                            No
+                        </label>
+                    </fieldset>
                     <button
                         disabled={!isConnected}
                         onClick={() => void toggleSessionState(connection)}
