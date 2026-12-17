@@ -16,7 +16,7 @@ public class VoteHub : Hub
     {
         Console.WriteLine($"payload: {payload.vote}, {payload.desc}");
         updateVote(payload);
-        await SubmitVote();
+        await SyncVotes();
     }
 
     private void updateVote(VoteRequestDto payload)
@@ -25,11 +25,24 @@ public class VoteHub : Hub
         votes[index]++;
     }
 
-    public async Task SubmitVote()
+    public async Task SyncVotes()
     {
-        Console.WriteLine($"Submitting votes: {votes[0]}, {votes[1]}");
-        await Clients.All.SendAsync("SubmitVote", votes);
+        Console.WriteLine($"Syncing votes: {votes[0]}, {votes[1]}");
+        await Clients.All.SendAsync("SyncVotes", votes);
     }
 
+    public async Task GetVotes()
+    {
+        Console.WriteLine("get votes");
+        await Clients.Caller.SendAsync("SyncVotes", votes);
+    }
 
+    // async Task SomeMethod(IHubContext<MyHub> context)
+    // {
+    //     using var cancellationTokenSource =
+    //         new CancellationTokenSource(TimeSpan.FromSeconds(30));
+
+    //     string result = await context.Clients.Client(connectionID).InvokeAsync<string>(
+    //         "GetMessage", cancellationTokenSource.Token);
+    // }
 }

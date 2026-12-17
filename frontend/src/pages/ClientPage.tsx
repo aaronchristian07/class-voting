@@ -20,12 +20,12 @@ const ClientPage = () => {
         let disposed = false;
         const conn = createVoteConnection();
 
-        const handleSubmitVote = (data: number[]) => {
+        const handleSyncVotes = (data: number[]) => {
             console.log("Vote submitted!");
             setVotes(data);
         };
 
-        conn.on("SubmitVote", handleSubmitVote);
+        conn.on("SyncVotes", handleSyncVotes);
 
         conn.start()
             .then(() => {
@@ -37,7 +37,7 @@ const ClientPage = () => {
 
         return () => {
             disposed = true;
-            conn.off("SubmitVote", handleSubmitVote);
+            conn.off("SyncVotes", handleSyncVotes);
             void conn.stop();
         };
     }, []);

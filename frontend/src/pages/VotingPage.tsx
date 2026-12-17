@@ -1,7 +1,7 @@
 import { type HubConnection } from "@microsoft/signalr";
-import { castVote } from "../services/websocket";
+import { castVote, getVotes } from "../services/websocket";
 import type { Vote } from "../types/types";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface VotingPageProps {
     connection: HubConnection | null,
@@ -14,7 +14,10 @@ const VotingPage = ({ connection, votes }: VotingPageProps) => {
     const Yes: Vote = "Yes";
     const No: Vote = "No";
 
-    // subscribeToVoteResult(connection);
+    useEffect(() => {
+        if (!connection) return;
+        getVotes(connection);
+    }, [connection]);
 
     return (
         <div>

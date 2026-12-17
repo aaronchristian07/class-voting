@@ -12,7 +12,7 @@ export const createVoteConnection = (): HubConnection => {
 export const castVote = async (
   connection: HubConnection | null,
   req: VoteRequestDto
-) =>  {
+) => {
   if (connection && connection.state === HubConnectionState.Connected) {
     console.log(`Vote casted: ${req.vote}`);
     connection.send(
@@ -25,8 +25,16 @@ export const castVote = async (
   }
 }
 
-// export const subscribeToVoteResults = async (
-//   connection: HubConnection,
-// ) => {
-  
-// }
+export const getVotes = async (
+  connection: HubConnection | null,
+) => {
+  if (connection && connection.state === HubConnectionState.Connected) {
+    console.log("Getting votes...");
+    await connection.send(
+      "GetVotes"
+    )
+  }
+  else {
+    console.error(`[GetVotes] State is ${connection?.state.toString() ?? "NotInitialized"}: Cannot send request`)
+  }
+}
