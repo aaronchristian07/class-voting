@@ -8,41 +8,192 @@ public record VoteRequestDto
     public string? desc { get; init; }
 }
 
-public class VoteHub : Hub
+public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
 {
-    static int[] votes = {0, 0};
+    public const string VoterCookieName = "voter_id";
+    private static readonly TimeSpan VoteTtl = TimeSpan.FromMinutes(1);
+
+    private sealed class VoterState
+    {
+        public int? VoteIndex { get; set; }
+        public HashSet<string> ActiveConnections { get; } = [];
+        public CancellationTokenSource? ExpiryCts { get; set; }
+    }
+
+    private static readonly Lock _lock = new();
+    private static readonly int[] _votes = [0, 0];
+    private static readonly Dictionary<string, VoterState> _voters = new();
+    private static readonly Dictionary<string, string> _connectionToVoter = new();
+
+    public override Task OnConnectedAsync()
+    {
+        var voterId = ResolveVoterId();
+
+        lock (_lock)
+        {
+            _connectionToVoter[Context.ConnectionId] = voterId;
+
+            if (!_voters.TryGetValue(voterId, out var state))
+            {
+                state = new VoterState();
+                _voters[voterId] = state;
+            }
+
+            state.ActiveConnections.Add(Context.ConnectionId);
+
+            if (state.ExpiryCts is not null)
+            {
+                state.ExpiryCts.Cancel();
+                state.ExpiryCts.Dispose();
+                state.ExpiryCts = null;
+                Console.WriteLine($"Voter {voterId} reconnected; cancelled vote expiration.");
+            }
+        }
+
+        return base.OnConnectedAsync();
+    }
+
+    public override Task OnDisconnectedAsync(Exception? exception)
+    {
+        CancellationTokenSource? expiryCts = null;
+        string? voterIdToExpire = null;
+
+        lock (_lock)
+        {
+            if (_connectionToVoter.Remove(Context.ConnectionId, out var voterId) &&
+                _voters.TryGetValue(voterId, out var state))
+            {
+                state.ActiveConnections.Remove(Context.ConnectionId);
+
+                if (state.ActiveConnections.Count == 0 && state.VoteIndex is not null)
+                {
+                    state.ExpiryCts?.Cancel();
+                    state.ExpiryCts?.Dispose();
+                    expiryCts = new CancellationTokenSource();
+                    state.ExpiryCts = expiryCts;
+                    voterIdToExpire = voterId;
+                }
+                else if (state.ActiveConnections.Count == 0 && state.VoteIndex is null)
+                {
+                    _voters.Remove(voterId);
+                }
+            }
+        }
+
+        if (expiryCts is not null && voterIdToExpire is not null)
+        {
+            _ = ExpireVoteAfterTtlAsync(voterIdToExpire, expiryCts);
+        }
+
+        return base.OnDisconnectedAsync(exception);
+    }
 
     public async Task CastVote(VoteRequestDto payload)
     {
         Console.WriteLine($"payload: {payload.vote}, {payload.desc}");
-        updateVote(payload);
-        await SyncVotes();
-    }
 
-    private void updateVote(VoteRequestDto payload)
-    {
-        int index = (payload.vote.ToLowerInvariant() == "yes") ? 0 : 1;
-        votes[index]++;
-    }
+        int newIndex = payload.vote.Equals("yes", StringComparison.OrdinalIgnoreCase) ? 0 : 1;
+        string voterId = ResolveVoterId();
+        int[]? votesSnapshot = null;
 
-    public async Task SyncVotes()
-    {
-        Console.WriteLine($"Syncing votes: {votes[0]}, {votes[1]}");
-        await Clients.All.SendAsync("SyncVotes", votes);
+        lock (_lock)
+        {
+            if (!_voters.TryGetValue(voterId, out var state))
+            {
+                state = new VoterState();
+                _voters[voterId] = state;
+            }
+
+            if (state.VoteIndex != newIndex)
+            {
+                if (state.VoteIndex is int oldIndex)
+                {
+                    _votes[oldIndex] = Math.Max(0, _votes[oldIndex] - 1);
+                }
+
+                _votes[newIndex]++;
+                state.VoteIndex = newIndex;
+                votesSnapshot = (int[])_votes.Clone();
+            }
+        }
+
+        if (votesSnapshot is not null)
+        {
+            Console.WriteLine($"Syncing votes: {votesSnapshot[0]}, {votesSnapshot[1]}");
+            await Clients.All.SendAsync("SyncVotes", votesSnapshot);
+        }
     }
 
     public async Task GetVotes()
     {
         Console.WriteLine("get votes");
-        await Clients.Caller.SendAsync("SyncVotes", votes);
+        int[] votesSnapshot;
+        lock (_lock)
+        {
+            votesSnapshot = (int[])_votes.Clone();
+        }
+
+        await Clients.Caller.SendAsync("SyncVotes", votesSnapshot);
     }
 
-    // async Task SomeMethod(IHubContext<MyHub> context)
-    // {
-    //     using var cancellationTokenSource =
-    //         new CancellationTokenSource(TimeSpan.FromSeconds(30));
+    private string ResolveVoterId()
+    {
+        var httpContext = Context.GetHttpContext();
+        if (httpContext is not null)
+        {
+            if (httpContext.Request.Cookies.TryGetValue(VoterCookieName, out var cookieId) &&
+                !string.IsNullOrWhiteSpace(cookieId))
+            {
+                return cookieId;
+            }
 
-    //     string result = await context.Clients.Client(connectionID).InvokeAsync<string>(
-    //         "GetMessage", cancellationTokenSource.Token);
-    // }
+            if (httpContext.Items.TryGetValue(VoterCookieName, out var itemId) &&
+                itemId is string itemVoterId &&
+                !string.IsNullOrWhiteSpace(itemVoterId))
+            {
+                return itemVoterId;
+            }
+        }
+
+        return Context.ConnectionId;
+    }
+
+    private async Task ExpireVoteAfterTtlAsync(string voterId, CancellationTokenSource cts)
+    {
+        try
+        {
+            await Task.Delay(VoteTtl, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        int[]? votesSnapshot = null;
+
+        lock (_lock)
+        {
+            if (_voters.TryGetValue(voterId, out var state) &&
+                ReferenceEquals(state.ExpiryCts, cts) &&
+                state.ActiveConnections.Count == 0)
+            {
+                if (state.VoteIndex is int oldIndex)
+                {
+                    _votes[oldIndex] = Math.Max(0, _votes[oldIndex] - 1);
+                    votesSnapshot = (int[])_votes.Clone();
+                }
+
+                state.ExpiryCts = null;
+                _voters.Remove(voterId);
+            }
+
+            cts.Dispose();
+        }
+
+        if (votesSnapshot is not null)
+        {
+            Console.WriteLine($"Expired vote for inactive voter {voterId}. Syncing votes: {votesSnapshot[0]}, {votesSnapshot[1]}");
+            await hubContext.Clients.All.SendAsync("SyncVotes", votesSnapshot);
+        }
+    }
 }
