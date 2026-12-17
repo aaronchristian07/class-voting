@@ -99,6 +99,11 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
 
         lock (_lock)
         {
+            if (!_isSessionOngoing)
+            {
+                return;
+            }
+
             if (!_voters.TryGetValue(voterId, out var state))
             {
                 state = new VoterState();
@@ -151,14 +156,46 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
     public async Task ToggleSessionState()
     {
         string state;
+        int[]? resetVotesSnapshot = null;
+
         lock (_lock)
         {
             _isSessionOngoing = !_isSessionOngoing;
             state = _isSessionOngoing ? "Ongoing" : "Loading";
+
+            if (!_isSessionOngoing)
+            {
+                _votes[0] = 0;
+                _votes[1] = 0;
+
+                foreach (var voterId in _voters.Keys.ToList())
+                {
+                    var voter = _voters[voterId];
+                    voter.VoteIndex = null;
+                    if (voter.ExpiryCts is not null)
+                    {
+                        voter.ExpiryCts.Cancel();
+                        voter.ExpiryCts.Dispose();
+                        voter.ExpiryCts = null;
+                    }
+
+                    if (voter.ActiveConnections.Count == 0)
+                    {
+                        _voters.Remove(voterId);
+                    }
+                }
+
+                resetVotesSnapshot = (int[])_votes.Clone();
+            }
         }
 
         Console.WriteLine($"Session state changed to: {state}");
         await Clients.All.SendAsync("SyncSessionState", state);
+
+        if (resetVotesSnapshot is not null)
+        {
+            await Clients.All.SendAsync("SyncVotes", resetVotesSnapshot);
+        }
     }
 
     private string ResolveVoterId()

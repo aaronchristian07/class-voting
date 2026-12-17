@@ -10,7 +10,9 @@ import type { SessionState } from "../types/types";
 
 const HostPage = () => {
     const [sessionState, setSessionState] = useState<SessionState>("Loading");
+    const [showFinalResults, setShowFinalResults] = useState<boolean>(false);
     const [votes, setVotes] = useState<number[]>([0, 0]);
+    const [finalVotes, setFinalVotes] = useState<number[]>([0, 0]);
     const [connection, setConnection] = useState<HubConnection | null>(null);
     const [isConnected, setIsConnected] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
@@ -28,6 +30,9 @@ const HostPage = () => {
         const handleSyncSessionState = (state: SessionState) => {
             if (!disposed) {
                 setSessionState(state);
+                if (state === "Ongoing") {
+                    setShowFinalResults(false);
+                }
             }
         };
 
@@ -86,12 +91,41 @@ const HostPage = () => {
     const noVotes = votes[1] ?? 0;
     const totalVotes = yesVotes + noVotes;
 
+    const finalYesVotes = finalVotes[0] ?? 0;
+    const finalNoVotes = finalVotes[1] ?? 0;
+    const finalTotalVotes = finalYesVotes + finalNoVotes;
+
+    const handleEndSession = () => {
+        setFinalVotes(votes);
+        setShowFinalResults(true);
+        void toggleSessionState(connection);
+    };
+
     return (
         <div>
             <h2>Host Dashboard</h2>
             <p>Status: {error ? error : isConnected ? "Connected" : "Connecting..."}</p>
 
-            {sessionState === "Loading" ? (
+            {sessionState === "Ongoing" ? (
+                <div>
+                    <h4>Results (Total: {totalVotes})</h4>
+                    <p>Yes: {yesVotes} | No: {noVotes}</p>
+                    <button
+                        disabled={!isConnected}
+                        onClick={handleEndSession}
+                    >
+                        End Session
+                    </button>
+                </div>
+            ) : showFinalResults ? (
+                <div>
+                    <h4>Final Votes (Total: {finalTotalVotes})</h4>
+                    <p>Yes: {finalYesVotes} | No: {finalNoVotes}</p>
+                    <button onClick={() => setShowFinalResults(false)}>
+                        Return to Settings
+                    </button>
+                </div>
+            ) : (
                 <div>
                     <h3>Session Settings</h3>
                     <p>Configure your session settings here before starting.</p>
@@ -100,17 +134,6 @@ const HostPage = () => {
                         onClick={() => void toggleSessionState(connection)}
                     >
                         Start Session
-                    </button>
-                </div>
-            ) : (
-                <div>
-                    <h4>Results (Total: {totalVotes})</h4>
-                    <p>Yes: {yesVotes} | No: {noVotes}</p>
-                    <button
-                        disabled={!isConnected}
-                        onClick={() => void toggleSessionState(connection)}
-                    >
-                        Return to Settings
                     </button>
                 </div>
             )}
