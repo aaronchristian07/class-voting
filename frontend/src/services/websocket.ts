@@ -1,23 +1,19 @@
 import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection } from "@microsoft/signalr"
 import type { VoteRequestDto } from "../types/types"
 
-export const establishWebsocket = async (): Promise<HubConnection> => {
-  let connection = new HubConnectionBuilder()
+export const createVoteConnection = (): HubConnection => {
+  return new HubConnectionBuilder()
     .withUrl("/hubs/vote")
+    .withAutomaticReconnect()
     .configureLogging(LogLevel.Debug)
     .build();
-  
-  await connection.start()
-      .catch((e) => console.error("Connection failed: ", e));
-  
-  return connection;
 }
 
 export const castVote = async (
-  connection: HubConnection,
+  connection: HubConnection | null,
   req: VoteRequestDto
 ) =>  {
-  if (connection.state === HubConnectionState.Connected) {
+  if (connection && connection.state === HubConnectionState.Connected) {
     console.log(`Vote casted: ${req.vote}`);
     connection.send(
       "CastVote",
@@ -25,7 +21,7 @@ export const castVote = async (
     )
   }
   else {
-    console.error(`[CastVote] State is ${connection.state.toString()}: Cannot send request`)
+    console.error(`[CastVote] State is ${connection?.state.toString() ?? "NotInitialized"}: Cannot send request`)
   }
 }
 

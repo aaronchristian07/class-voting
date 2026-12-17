@@ -1,7 +1,7 @@
 import {
-  createBrowserRouter
+  createBrowserRouter,
+  redirect
 } from "react-router";
-import App from "../App";
 import ClientPage from "../pages/ClientPage";
 
 const router = createBrowserRouter([
@@ -11,7 +11,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/",
-    Component: App,
+    loader: () => redirect("/vote"),
   }
 ]);
 
