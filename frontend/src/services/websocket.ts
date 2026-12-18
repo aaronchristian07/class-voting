@@ -9,32 +9,73 @@ export const createVoteConnection = (): HubConnection => {
     .build();
 }
 
+const sendHubMethod = async (
+  connection: HubConnection | null,
+  methodName: string,
+  ...args: unknown[]
+) => {
+  if (connection && connection.state === HubConnectionState.Connected) {
+    await connection.send(methodName, ...args);
+  } else {
+    console.error(`[${methodName}] State is ${connection?.state.toString() ?? "NotInitialized"}: Cannot send request`);
+  }
+};
+
 export const castVote = async (
   connection: HubConnection | null,
   req: VoteRequestDto
 ) => {
-  if (connection && connection.state === HubConnectionState.Connected) {
-    console.log(`Vote casted: ${req.vote}`);
-    connection.send(
-      "CastVote",
-      req
-    )
-  }
-  else {
-    console.error(`[CastVote] State is ${connection?.state.toString() ?? "NotInitialized"}: Cannot send request`)
-  }
-}
+  console.log(`Vote casted: ${req.vote}`);
+  await sendHubMethod(connection, "CastVote", req);
+};
 
 export const getVotes = async (
   connection: HubConnection | null,
 ) => {
-  if (connection && connection.state === HubConnectionState.Connected) {
-    console.log("Getting votes...");
-    await connection.send(
-      "GetVotes"
-    )
-  }
-  else {
-    console.error(`[GetVotes] State is ${connection?.state.toString() ?? "NotInitialized"}: Cannot send request`)
-  }
-}
+  console.log("Getting votes...");
+  await sendHubMethod(connection, "GetVotes");
+};
+
+export const getSessionState = async (
+  connection: HubConnection | null,
+) => {
+  await sendHubMethod(connection, "GetSessionState");
+};
+
+export const toggleSessionState = async (
+  connection: HubConnection | null,
+) => {
+  await sendHubMethod(connection, "ToggleSessionState");
+};
+
+export const setDefaultVote = async (
+  connection: HubConnection | null,
+  defaultVote: VoteRequestDto["vote"] | null,
+) => {
+  await sendHubMethod(connection, "SetDefaultVote", defaultVote);
+};
+
+export const setIncludeHost = async (
+  connection: HubConnection | null,
+  include: boolean,
+) => {
+  await sendHubMethod(connection, "SetIncludeHost", include);
+};
+
+export const getDefaultVote = async (
+  connection: HubConnection | null,
+) => {
+  await sendHubMethod(connection, "GetDefaultVote");
+};
+
+export const getMyVote = async (
+  connection: HubConnection | null,
+) => {
+  await sendHubMethod(connection, "GetMyVote");
+};
+
+export const getIncludeHost = async (
+  connection: HubConnection | null,
+) => {
+  await sendHubMethod(connection, "GetIncludeHost");
+};

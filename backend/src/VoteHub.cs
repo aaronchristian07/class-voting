@@ -22,12 +22,16 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
 
     private static readonly Lock _lock = new();
     private static readonly int[] _votes = [0, 0];
+    private static bool _isSessionOngoing = false;
+    private static int? _defaultVoteIndex = null;
+    private static bool _includeHostAsVoter = false;
     private static readonly Dictionary<string, VoterState> _voters = new();
     private static readonly Dictionary<string, string> _connectionToVoter = new();
 
-    public override Task OnConnectedAsync()
+    public override async Task OnConnectedAsync()
     {
         var voterId = ResolveVoterId();
+        int[]? votesSnapshot = null;
 
         lock (_lock)
         {
@@ -48,9 +52,21 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
                 state.ExpiryCts = null;
                 Console.WriteLine($"Voter {voterId} reconnected; cancelled vote expiration.");
             }
+
+            if (_isSessionOngoing && state.VoteIndex is null && _defaultVoteIndex is int defaultIdx)
+            {
+                state.VoteIndex = defaultIdx;
+                _votes[defaultIdx]++;
+                votesSnapshot = (int[])_votes.Clone();
+            }
         }
 
-        return base.OnConnectedAsync();
+        if (votesSnapshot is not null)
+        {
+            await Clients.All.SendAsync("SyncVotes", votesSnapshot);
+        }
+
+        await base.OnConnectedAsync();
     }
 
     public override Task OnDisconnectedAsync(Exception? exception)
@@ -98,6 +114,11 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
 
         lock (_lock)
         {
+            if (!_isSessionOngoing)
+            {
+                return;
+            }
+
             if (!_voters.TryGetValue(voterId, out var state))
             {
                 state = new VoterState();
@@ -121,6 +142,7 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
         {
             Console.WriteLine($"Syncing votes: {votesSnapshot[0]}, {votesSnapshot[1]}");
             await Clients.All.SendAsync("SyncVotes", votesSnapshot);
+            await Clients.Caller.SendAsync("SyncMyVote", VoteIndexToString(newIndex));
         }
     }
 
@@ -135,6 +157,163 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
 
         await Clients.Caller.SendAsync("SyncVotes", votesSnapshot);
     }
+
+    public async Task GetSessionState()
+    {
+        string state;
+        lock (_lock)
+        {
+            state = _isSessionOngoing ? "Ongoing" : "Loading";
+        }
+
+        await Clients.Caller.SendAsync("SyncSessionState", state);
+    }
+
+    public async Task ToggleSessionState()
+    {
+        string state;
+        int[]? votesSnapshot = null;
+        bool resetMyVote = false;
+
+        lock (_lock)
+        {
+            _isSessionOngoing = !_isSessionOngoing;
+            state = _isSessionOngoing ? "Ongoing" : "Loading";
+
+            if (_isSessionOngoing)
+            {
+                if (_defaultVoteIndex is int defaultIdx)
+                {
+                    foreach (var voter in _voters.Values)
+                    {
+                        if (voter.ActiveConnections.Count > 0 && voter.VoteIndex is null)
+                        {
+                            voter.VoteIndex = defaultIdx;
+                            _votes[defaultIdx]++;
+                        }
+                    }
+                    if (!_includeHostAsVoter)
+                    {
+                        _votes[defaultIdx]--;   
+                    }
+
+                    votesSnapshot = (int[])_votes.Clone();
+                }
+            }
+            else
+            {
+                _votes[0] = 0;
+                _votes[1] = 0;
+
+                foreach (var voterId in _voters.Keys.ToList())
+                {
+                    var voter = _voters[voterId];
+                    voter.VoteIndex = null;
+                    if (voter.ExpiryCts is not null)
+                    {
+                        voter.ExpiryCts.Cancel();
+                        voter.ExpiryCts.Dispose();
+                        voter.ExpiryCts = null;
+                    }
+
+                    if (voter.ActiveConnections.Count == 0)
+                    {
+                        _voters.Remove(voterId);
+                    }
+                }
+
+                votesSnapshot = (int[])_votes.Clone();
+                resetMyVote = true;
+            }
+        }
+
+        Console.WriteLine($"Session state changed to: {state}");
+        await Clients.All.SendAsync("SyncSessionState", state);
+
+        if (votesSnapshot is not null)
+        {
+            await Clients.All.SendAsync("SyncVotes", votesSnapshot);
+        }
+
+        if (resetMyVote)
+        {
+            await Clients.All.SendAsync("SyncMyVote", (string?)null);
+        }
+    }
+
+    public async Task SetDefaultVote(string? defaultVote)
+    {
+        string? normalized;
+        lock (_lock)
+        {
+            _defaultVoteIndex = defaultVote?.ToLowerInvariant() switch
+            {
+                "yes" => 0,
+                "no" => 1,
+                _ => null
+            };
+            normalized = VoteIndexToString(_defaultVoteIndex);
+        }
+
+        Console.WriteLine($"Default vote set to: {normalized ?? "None"}");
+        await Clients.All.SendAsync("SyncDefaultVote", normalized);
+    }
+
+    public async Task SetIncludeHost(bool include)
+    {
+        lock (_lock)
+        {
+            _includeHostAsVoter = include;
+        }
+
+        Console.WriteLine($"Include host as voter: {include}");
+        await Clients.Caller.SendAsync("SyncIncludeHost", include);
+    }
+
+    public async Task GetDefaultVote()
+    {
+        string? normalized;
+        lock (_lock)
+        {
+            normalized = VoteIndexToString(_defaultVoteIndex);
+        }
+
+        await Clients.Caller.SendAsync("SyncDefaultVote", normalized);
+    }
+
+    public async Task GetIncludeHost()
+    {
+        bool include;
+        lock (_lock)
+        {
+            include = _includeHostAsVoter;
+        }
+
+        await Clients.Caller.SendAsync("SyncIncludeHost", include);
+    }
+
+    public async Task GetMyVote()
+    {
+        string voterId = ResolveVoterId();
+        string? myVote = null;
+
+        lock (_lock)
+        {
+            if (_voters.TryGetValue(voterId, out var state))
+            {
+                myVote = VoteIndexToString(state.VoteIndex);
+            }
+        }
+
+        await Clients.Caller.SendAsync("SyncMyVote", myVote);
+    }
+
+    private static string? VoteIndexToString(int? index) => index switch
+    {
+        0 => "Yes",
+        1 => "No",
+        _ => null
+    };
 
     private string ResolveVoterId()
     {

@@ -1,8 +1,7 @@
 const LoadingPage = () => {
     return (
         <div>
-            <h2>Loading</h2>
-            <p>Waiting for the host to start a voting session...</p>
+            <p>Waiting for the host to start the session</p>
         </div>
     )
 }
