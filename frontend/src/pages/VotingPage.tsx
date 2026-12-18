@@ -23,8 +23,6 @@ const VotingPage = ({ connection, votes, myVote }: VotingPageProps) => {
 
     return (
         <div>
-            <h2>Voting</h2>
-            <p>Voting session title</p>
             <p>Your vote: {myVote ?? "None"}</p>
 
             <div className="button-list">

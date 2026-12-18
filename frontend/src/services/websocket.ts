@@ -55,6 +55,13 @@ export const setDefaultVote = async (
   await sendHubMethod(connection, "SetDefaultVote", defaultVote);
 };
 
+export const setIncludeHost = async (
+  connection: HubConnection | null,
+  include: boolean,
+) => {
+  await sendHubMethod(connection, "SetIncludeHost", include);
+};
+
 export const getDefaultVote = async (
   connection: HubConnection | null,
 ) => {
@@ -65,4 +72,10 @@ export const getMyVote = async (
   connection: HubConnection | null,
 ) => {
   await sendHubMethod(connection, "GetMyVote");
+};
+
+export const getIncludeHost = async (
+  connection: HubConnection | null,
+) => {
+  await sendHubMethod(connection, "GetIncludeHost");
 };

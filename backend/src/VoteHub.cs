@@ -24,6 +24,7 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
     private static readonly int[] _votes = [0, 0];
     private static bool _isSessionOngoing = false;
     private static int? _defaultVoteIndex = null;
+    private static bool _includeHostAsVoter = false;
     private static readonly Dictionary<string, VoterState> _voters = new();
     private static readonly Dictionary<string, string> _connectionToVoter = new();
 
@@ -191,6 +192,10 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
                             _votes[defaultIdx]++;
                         }
                     }
+                    if (!_includeHostAsVoter)
+                    {
+                        _votes[defaultIdx]--;   
+                    }
 
                     votesSnapshot = (int[])_votes.Clone();
                 }
@@ -254,6 +259,17 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
         await Clients.All.SendAsync("SyncDefaultVote", normalized);
     }
 
+    public async Task SetIncludeHost(bool include)
+    {
+        lock (_lock)
+        {
+            _includeHostAsVoter = include;
+        }
+
+        Console.WriteLine($"Include host as voter: {include}");
+        await Clients.Caller.SendAsync("SyncIncludeHost", include);
+    }
+
     public async Task GetDefaultVote()
     {
         string? normalized;
@@ -263,6 +279,17 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
         }
 
         await Clients.Caller.SendAsync("SyncDefaultVote", normalized);
+    }
+
+    public async Task GetIncludeHost()
+    {
+        bool include;
+        lock (_lock)
+        {
+            include = _includeHostAsVoter;
+        }
+
+        await Clients.Caller.SendAsync("SyncIncludeHost", include);
     }
 
     public async Task GetMyVote()

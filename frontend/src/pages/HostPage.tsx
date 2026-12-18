@@ -3,19 +3,24 @@ import type { HubConnection } from "@microsoft/signalr";
 import {
     createVoteConnection,
     getDefaultVote,
+    getIncludeHost,
     getSessionState,
     getVotes,
     setDefaultVote,
+    setIncludeHost,
     toggleSessionState,
 } from "../services/websocket";
 import type { SessionState, Vote } from "../types/types";
+import VotingPage from "./VotingPage";
 
 const HostPage = () => {
     const [sessionState, setSessionState] = useState<SessionState>("Loading");
     const [showFinalResults, setShowFinalResults] = useState<boolean>(false);
     const [votes, setVotes] = useState<number[]>([0, 0]);
+    const [myVote, setMyVote] = useState<Vote | null>(null);
     const [finalVotes, setFinalVotes] = useState<number[]>([0, 0]);
     const [defaultVoteOption, setDefaultVoteOption] = useState<Vote | null>(null);
+    const [includeHostOption, setIncludeHostOption] = useState<boolean>(false);
     const [connection, setConnection] = useState<HubConnection | null>(null);
     const [isConnected, setIsConnected] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
@@ -45,6 +50,18 @@ const HostPage = () => {
             }
         };
 
+        const handleSyncIncludeHost = (include: boolean) => {
+            if (!disposed) {
+                setIncludeHostOption(include);
+            }
+        };
+
+        const handleSyncMyVote = (vote: Vote | null) => {
+            if (!disposed) {
+                setMyVote(vote);
+            }
+        };
+
         const handleReconnecting = () => {
             if (!disposed) {
                 setIsConnected(false);
@@ -69,6 +86,8 @@ const HostPage = () => {
         conn.on("SyncVotes", handleSyncVotes);
         conn.on("SyncSessionState", handleSyncSessionState);
         conn.on("SyncDefaultVote", handleSyncDefaultVote);
+        conn.on("SyncIncludeHost", handleSyncIncludeHost);
+        conn.on("SyncMyVote", handleSyncMyVote);
         conn.onreconnecting(handleReconnecting);
         conn.onreconnected(handleReconnected);
         conn.onclose(handleClose);
@@ -82,6 +101,7 @@ const HostPage = () => {
                     void getSessionState(conn);
                     void getVotes(conn);
                     void getDefaultVote(conn);
+                    void getIncludeHost(conn);
                 }
             })
             .catch((e) => {
@@ -94,8 +114,10 @@ const HostPage = () => {
         return () => {
             disposed = true;
             conn.off("SyncVotes", handleSyncVotes);
+            conn.off("SyncMyVote", handleSyncMyVote);
             conn.off("SyncSessionState", handleSyncSessionState);
             conn.off("SyncDefaultVote", handleSyncDefaultVote);
+            conn.off("SyncIncludeHost", handleSyncIncludeHost);
             void conn.stop();
         };
     }, []);
@@ -113,6 +135,11 @@ const HostPage = () => {
         void setDefaultVote(connection, nextVote);
     };
 
+    const handleIncludeHostChange = (include: boolean) => {
+        setIncludeHostOption(include);
+        void setIncludeHost(connection, include);
+    };
+
     const handleEndSession = () => {
         setFinalVotes(votes);
         setShowFinalResults(true);
@@ -128,6 +155,12 @@ const HostPage = () => {
                 <div>
                     <h4>Results (Total: {totalVotes})</h4>
                     <p>Yes: {yesVotes} | No: {noVotes}</p>
+                    {includeHostOption ? (
+                        <VotingPage connection={connection} votes={votes} myVote={myVote} />
+                    ) : (
+                        <></>
+                    )
+                    }
                     <button
                         disabled={!isConnected}
                         onClick={handleEndSession}
@@ -147,7 +180,9 @@ const HostPage = () => {
                 <div>
                     <h3>Session Settings</h3>
                     <fieldset disabled={!isConnected}>
-                        <legend>Default Vote on Connect</legend>
+                        <legend>Default Vote</legend>
+                        <label>Default Vote on Connect</label>
+                        <br />
                         <label>
                             <input
                                 type="radio"
@@ -175,7 +210,30 @@ const HostPage = () => {
                             />
                             No
                         </label>
+                        <br />
+                        <br />
+                        <label>Include Host as Voter</label>
+                        <br />
+                        <label>
+                            <input
+                                type="radio"
+                                name="include-host"
+                                checked={includeHostOption}
+                                onChange={() => handleIncludeHostChange(true)}
+                            />
+                            Yes
+                        </label>
+                        <label>
+                            <input
+                                type="radio"
+                                name="include-host"
+                                checked={!includeHostOption}
+                                onChange={() => handleIncludeHostChange(false)}
+                            />
+                            No
+                        </label>
                     </fieldset>
+
                     <button
                         disabled={!isConnected}
                         onClick={() => void toggleSessionState(connection)}

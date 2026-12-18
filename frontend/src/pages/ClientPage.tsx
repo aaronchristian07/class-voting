@@ -72,7 +72,11 @@ const ClientPage = () => {
                     <LoadingPage />
                 )
                 : (
-                    <VotingPage connection={connection} votes={votes} myVote={myVote} />
+                    <div>
+                        <h2>Voting</h2>
+                        <p>Voting session title</p>
+                        <VotingPage connection={connection} votes={votes} myVote={myVote} />
+                    </div>
                 )
             }
         </div>
