@@ -1,23 +1,18 @@
 using backend;
+using backend.Auth;
+
+if (args is ["hash-password", var plain])
+{
+    Console.WriteLine(PasswordHashing.Hash(plain));
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
-
 builder.Services.AddSignalR();
-// var MyAllowSpecificOrigins = "_myAllowSpecificOrigins";
-// builder.Services.AddCors(options =>
-// {
-//     options.AddPolicy(
-//         name: MyAllowSpecificOrigins,
-//         policy  =>
-//         {
-//             policy.WithOrigins("http://localhost:5173")
-//                 .AllowAnyHeader()
-//                 .AllowAnyMethod();
-//         });
-// });
-
+builder.Services.AddHostAuth(builder.Configuration);
 
 var app = builder.Build();
+app.UseHostAuth();
 
 app.Use(async (context, next) =>
 {
@@ -39,6 +34,7 @@ app.Use(async (context, next) =>
     await next();
 });
 
+app.MapAuthEndpoints();
 app.MapGet("/", () => "Hello Bananas!");
 app.MapHub<VoteHub>("/hubs/vote");
 
