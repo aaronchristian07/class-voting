@@ -16,6 +16,10 @@ export default defineConfig({
         ws: true,
         // rewrite: (path) => path.replace(/^\/api/, ''),
       },
+        '/api': {
+        target: 'http://localhost:5049',
+        changeOrigin: true,
+      },
     }
   }
 })
