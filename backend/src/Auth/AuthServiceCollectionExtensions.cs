@@ -37,7 +37,7 @@ public static class AuthServiceCollectionExtensions
                 "login",
                 _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = 10,
+                    PermitLimit = 20,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0,
                 }));
@@ -52,7 +52,7 @@ public static class AuthServiceCollectionExtensions
                     clientId,
                     _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 3,
+                        PermitLimit = 5,
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0,
                     });

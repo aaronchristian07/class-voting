@@ -2,7 +2,7 @@ import { useState } from "react";
 import { loginApi } from "../api/auth";
 import { useNavigate } from "react-router";
 
-const HostLoginPage = () => {
+const LoginPage = () => {
     const [error, setError] = useState<string>("");
     const [password, setPassword] = useState<string>("");
     const [loading, setLoading] = useState<boolean>(false);
@@ -13,15 +13,15 @@ const HostLoginPage = () => {
         setLoading(true);
         setError('');
         await loginApi(password)
-        .then((_) => {
-            navigate('/host');
-        })
-        .catch((e) => {
-            setError(e instanceof Error ? e.message : "Login failed");
-        })
-        .finally(() => {
-            setLoading(false);
-        })
+            .then((_) => {
+                navigate('/host');
+            })
+            .catch((e) => {
+                setError(e instanceof Error ? e.message : "Login failed");
+            })
+            .finally(() => {
+                setLoading(false);
+            })
     }
 
     return (
@@ -38,4 +38,4 @@ const HostLoginPage = () => {
     )
 }
 
-export default HostLoginPage;
+export default LoginPage;
