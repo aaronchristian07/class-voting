@@ -7,10 +7,11 @@ namespace backend.Auth;
 public static class AuthServiceCollectionExtensions
 {
     public const string RateLimitPolicy = "auth";
+    public const string ClientIdCookie = "client_id";
 
     public static IServiceCollection AddHostAuth(this IServiceCollection services, IConfiguration config)
     {
-        var options = AuthOptions.Load(config); // fails at boot if env is missing
+        var options = AuthOptions.Load(config);
         services.AddSingleton(options);
         services.AddSingleton<TokenService>();
         services.AddSingleton<RefreshTokenStore>();
@@ -26,17 +27,36 @@ public static class AuthServiceCollectionExtensions
                 ClockSkew = TimeSpan.FromSeconds(10),
             });
         services.AddAuthorization();
-
+        
+        
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            o.AddPolicy(RateLimitPolicy, ctx => RateLimitPartition.GetFixedWindowLimiter(
-                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+
+            o.AddPolicy(RateLimitPolicy, _ => RateLimitPartition.GetFixedWindowLimiter(
+                "login",
                 _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = 5,
+                    PermitLimit = 10,
                     Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
                 }));
+
+            o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
+            {
+                if (!ctx.Request.Path.StartsWithSegments("/api/auth/login"))
+                    return RateLimitPartition.GetNoLimiter("other");
+
+                var clientId = ctx.Items[ClientIdCookie] as string ?? "no-cookie";
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    clientId,
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 3,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                    });
+            });
         });
 
         return services;
@@ -44,6 +64,25 @@ public static class AuthServiceCollectionExtensions
 
     public static WebApplication UseHostAuth(this WebApplication app)
     {
+        app.Use(async (ctx, next) =>
+        {
+            if (!ctx.Request.Cookies.TryGetValue(ClientIdCookie, out var id) ||
+                string.IsNullOrWhiteSpace(id))
+            {
+                id = Guid.NewGuid().ToString("N");
+                ctx.Response.Cookies.Append(ClientIdCookie, id, new CookieOptions
+                {
+                    HttpOnly = true,
+                    SameSite = SameSiteMode.Lax,
+                    IsEssential = true,
+                    Path = "/",
+                });
+            }
+            ctx.Items[ClientIdCookie] = id;
+
+            await next();
+        });
+
         app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();

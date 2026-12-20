@@ -1,5 +1,7 @@
+using System.Net;
 using backend;
 using backend.Auth;
+using Microsoft.AspNetCore.HttpOverrides;
 
 if (args is ["hash-password", var plain])
 {
@@ -9,9 +11,20 @@ if (args is ["hash-password", var plain])
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSignalR();
+
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownProxies.Clear();
+    o.KnownIPNetworks.Clear();
+    o.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Parse("172.18.0.0"), 16));
+});
+
 builder.Services.AddHostAuth(builder.Configuration);
 
+
 var app = builder.Build();
+app.UseForwardedHeaders();
 app.UseHostAuth();
 
 app.Use(async (context, next) =>
