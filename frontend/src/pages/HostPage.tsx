@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { HubConnection } from "@microsoft/signalr";
 import {
     createVoteConnection,
+    getComments,
     getDefaultVote,
     getIncludeHost,
     getSessionState,
@@ -116,6 +117,7 @@ const HostPage = () => {
                     setError(null);
                     void getSessionState(conn);
                     void getVotes(conn);
+                    void getComments(conn);
                     void getDefaultVote(conn);
                     void getIncludeHost(conn);
                 }

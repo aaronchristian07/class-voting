@@ -42,6 +42,12 @@ export const getSessionState = async (
   await sendHubMethod(connection, "GetSessionState");
 };
 
+export const getComments = async (
+  connection: HubConnection | null,
+) => {
+  await sendHubMethod(connection, "GetComments");
+};
+
 export const toggleSessionState = async (
   connection: HubConnection | null,
 ) => {

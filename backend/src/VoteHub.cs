@@ -204,6 +204,18 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
         await Clients.Caller.SendAsync("SyncVotes", votesSnapshot);
     }
 
+    public async Task GetComments()
+    {
+        Comment[] comments = [];
+        lock (_lock)
+        {
+            comments = _comments.Values.OrderBy(c => c.createdAt).ToArray();
+        }
+
+        Console.WriteLine("Getting all comments...");
+        await Clients.Caller.SendAsync("SyncAllComments", comments);
+    }
+
     public async Task GetSessionState()
     {
         string state;
