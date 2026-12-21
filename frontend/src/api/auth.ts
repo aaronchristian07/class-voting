@@ -42,3 +42,18 @@ export const refreshApi = async (): Promise<void> => {
             throw new Error("Refresh failed");
         })
 }
+
+export const logoutApi = async (): Promise<void> => {
+    return axios
+        .post('/api/auth/logout', 
+            null, {
+            withCredentials: true,
+        })
+        .then((_) => {
+            
+        })
+        .catch((e) => {
+            if (e instanceof Error) throw e;
+            else throw new Error("Logout failed");
+        })
+}
