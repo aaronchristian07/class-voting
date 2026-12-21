@@ -12,8 +12,12 @@ import {
 } from "../services/websocket";
 import type { SessionState, Vote } from "../types/types";
 import VotingPage from "./VotingPage";
+import { logoutApi } from "../api/auth";
+import { useNavigate } from "react-router";
 
 const HostPage = () => {
+    const navigate = useNavigate();
+    
     const [sessionState, setSessionState] = useState<SessionState>("Loading");
     const [showFinalResults, setShowFinalResults] = useState<boolean>(false);
     const [votes, setVotes] = useState<number[]>([0, 0]);
@@ -24,6 +28,7 @@ const HostPage = () => {
     const [connection, setConnection] = useState<HubConnection | null>(null);
     const [isConnected, setIsConnected] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
+    const [loading, setLoading] = useState<boolean>(false);
 
     useEffect(() => {
         let disposed = false;
@@ -146,6 +151,19 @@ const HostPage = () => {
         void toggleSessionState(connection);
     };
 
+    const handleLogout = async () => {
+        try {
+            if (loading) return;
+            setLoading(true);
+            await logoutApi();
+            navigate('/auth/login');
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "Logout failed");
+        } finally {
+            setLoading(false);
+        }
+    }
+
     return (
         <div>
             <h2>Host Dashboard</h2>
@@ -240,6 +258,8 @@ const HostPage = () => {
                     >
                         Start Session
                     </button>
+                    <br />
+                    <button onClick={handleLogout}>Logout</button>
                 </div>
             )}
         </div>

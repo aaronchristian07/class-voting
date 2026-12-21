@@ -4,15 +4,27 @@ import {
 } from "react-router";
 import ClientPage from "../pages/ClientPage";
 import HostPage from "../pages/HostPage";
+import LoginPage from "../pages/LoginPage";
+import ProtectedRoute from "../pages/ProtectedRoute";
 
 const router = createBrowserRouter([
   {
+    path: "/auth/login",
+    element: <LoginPage />
+  },
+  {
     path: "/vote",
-    Component: ClientPage,
+    element: <ClientPage />,
   },
   {
     path: "/host",
-    Component: HostPage,
+    element: <ProtectedRoute />,
+    children: [
+      {
+        path: "",
+        element: <HostPage />
+      }
+    ]
   },
   {
     path: "/",
