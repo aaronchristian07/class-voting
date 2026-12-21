@@ -1,5 +1,5 @@
 import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection } from "@microsoft/signalr"
-import type { VoteRequestDto } from "../types/types"
+import type { CommentRequestDto, VoteRequestDto } from "../types/types"
 
 export const createVoteConnection = (): HubConnection => {
   return new HubConnectionBuilder()
@@ -60,6 +60,13 @@ export const setIncludeHost = async (
   include: boolean,
 ) => {
   await sendHubMethod(connection, "SetIncludeHost", include);
+};
+
+export const publishComment = async (
+  connection: HubConnection | null,
+  comment: CommentRequestDto,
+) => {
+  await sendHubMethod(connection, "PublishComment", comment);
 };
 
 export const getDefaultVote = async (

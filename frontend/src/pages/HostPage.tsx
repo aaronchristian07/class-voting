@@ -10,7 +10,7 @@ import {
     setIncludeHost,
     toggleSessionState,
 } from "../services/websocket";
-import type { SessionState, Vote } from "../types/types";
+import type { Comment, SessionState, Vote } from "../types/types";
 import VotingPage from "./VotingPage";
 import { logoutApi } from "../api/auth";
 import { useNavigate } from "react-router";
@@ -29,6 +29,7 @@ const HostPage = () => {
     const [isConnected, setIsConnected] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState<boolean>(false);
+    const [comments, setComments] = useState<Record<string, Comment>>({});
 
     useEffect(() => {
         let disposed = false;
@@ -67,6 +68,15 @@ const HostPage = () => {
             }
         };
 
+        const handleSyncComments = (data: Comment) => {
+            if (!disposed) {
+                setComments(prev => ({
+                    ...prev,
+                    [data.voterId]: data,
+                }))
+            }
+        }
+
         const handleReconnecting = () => {
             if (!disposed) {
                 setIsConnected(false);
@@ -93,6 +103,7 @@ const HostPage = () => {
         conn.on("SyncDefaultVote", handleSyncDefaultVote);
         conn.on("SyncIncludeHost", handleSyncIncludeHost);
         conn.on("SyncMyVote", handleSyncMyVote);
+        conn.on("SyncComments", handleSyncComments);
         conn.onreconnecting(handleReconnecting);
         conn.onreconnected(handleReconnected);
         conn.onclose(handleClose);
@@ -122,6 +133,7 @@ const HostPage = () => {
             conn.off("SyncMyVote", handleSyncMyVote);
             conn.off("SyncSessionState", handleSyncSessionState);
             conn.off("SyncDefaultVote", handleSyncDefaultVote);
+            conn.off("SyncComments", handleSyncComments);
             conn.off("SyncIncludeHost", handleSyncIncludeHost);
             void conn.stop();
         };
@@ -164,6 +176,9 @@ const HostPage = () => {
         }
     }
 
+    const list = Object.values(comments).sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt));
+
     return (
         <div>
             <h2>Host Dashboard</h2>
@@ -177,8 +192,19 @@ const HostPage = () => {
                         <VotingPage connection={connection} votes={votes} myVote={myVote} />
                     ) : (
                         <></>
-                    )
-                    }
+                    )}
+
+                    <hr />
+                    {list.length > 0 ? (list.map((el) => (
+                        <div>
+                            <p><u>{el.voterId}</u></p>
+                            <p>{el.text}</p>
+                            <p><i>Created at: {el.createdAt}</i></p>
+                        </div>
+                    ))) : (
+                        <p>No comments published yet.</p>
+                    )}
+
                     <button
                         disabled={!isConnected}
                         onClick={handleEndSession}

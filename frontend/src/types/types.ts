@@ -4,5 +4,14 @@ export type SessionState = "Loading" | "Ongoing";
 
 export interface VoteRequestDto {
     vote: Vote,
-    desc: string | null,
 }
+
+export interface CommentRequestDto {
+    text: string,
+}
+
+export interface Comment {
+    voterId: string,
+    text: string,
+    createdAt: string,
+};

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.AspNetCore.SignalR;
 
 namespace backend;
@@ -5,7 +6,18 @@ namespace backend;
 public record VoteRequestDto
 {
     public required string vote { get; init; }
-    public string? desc { get; init; }
+}
+
+public record CommentRequestDto
+{
+    public required string text { get; init; }
+}
+
+public record Comment
+{
+    public required string voterId { get; init; }
+    public required string text { get; init; }
+    public required DateTimeOffset createdAt { get; init; }
 }
 
 public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
@@ -22,6 +34,7 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
 
     private static readonly Lock _lock = new();
     private static readonly int[] _votes = [0, 0];
+    private static readonly ConcurrentDictionary<string, Comment> _comments = [];
     private static bool _isSessionOngoing = false;
     private static int? _defaultVoteIndex = null;
     private static bool _includeHostAsVoter = false;
@@ -106,8 +119,7 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
 
     public async Task CastVote(VoteRequestDto payload)
     {
-        Console.WriteLine($"payload: {payload.vote}, {payload.desc}");
-
+        Console.WriteLine($"Cast vote: {payload.vote}");
         int newIndex = payload.vote.Equals("yes", StringComparison.OrdinalIgnoreCase) ? 0 : 1;
         string voterId = ResolveVoterId();
         int[]? votesSnapshot = null;
@@ -146,15 +158,49 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
         }
     }
 
+    public async Task PublishComment(CommentRequestDto payload)
+    {
+        Console.WriteLine($"Publishing comment: {payload}");
+        string voterId = ResolveVoterId();
+        Comment? newComment = null;
+
+        lock (_lock)
+        {
+            if (!_isSessionOngoing)
+            {
+                return;
+            }
+
+            if (!_voters.TryGetValue(voterId, out var state))
+            {
+                state = new VoterState();
+                _voters[voterId] = state;
+            }
+
+            newComment = new Comment{
+                voterId = voterId,
+                text = payload.text,
+                createdAt = DateTimeOffset.UtcNow
+            };
+            _comments[voterId] = newComment; 
+        }
+
+        if (newComment is not null)
+        {
+            Console.WriteLine($"Syncing comment: {newComment}");
+            await Clients.All.SendAsync("SyncComments", newComment);
+        }
+    }
+
     public async Task GetVotes()
     {
-        Console.WriteLine("get votes");
         int[] votesSnapshot;
         lock (_lock)
         {
             votesSnapshot = (int[])_votes.Clone();
         }
 
+        Console.WriteLine($"Getting votes: {votesSnapshot[0]}, {votesSnapshot[1]}");
         await Clients.Caller.SendAsync("SyncVotes", votesSnapshot);
     }
 
