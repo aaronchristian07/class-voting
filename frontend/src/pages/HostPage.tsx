@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { HubConnection } from "@microsoft/signalr";
 import {
     createVoteConnection,
+    getComments,
     getDefaultVote,
     getIncludeHost,
     getSessionState,
@@ -10,7 +11,7 @@ import {
     setIncludeHost,
     toggleSessionState,
 } from "../services/websocket";
-import type { SessionState, Vote } from "../types/types";
+import type { Comment, SessionState, Vote } from "../types/types";
 import VotingPage from "./VotingPage";
 import { logoutApi } from "../api/auth";
 import { useNavigate } from "react-router";
@@ -29,6 +30,7 @@ const HostPage = () => {
     const [isConnected, setIsConnected] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState<boolean>(false);
+    const [comments, setComments] = useState<Record<string, Comment>>({});
 
     useEffect(() => {
         let disposed = false;
@@ -67,12 +69,36 @@ const HostPage = () => {
             }
         };
 
+        const handleSyncComments = (data: Comment) => {
+            if (!disposed) {
+                setComments(prev => ({
+                    ...prev,
+                    [data.voterId]: data,
+                }))
+            }
+        }
+
+        const handleSyncAllComments = (data: Comment[]) => {
+            if (!disposed) {
+                setComments(Object.fromEntries(data.map(c => [c.voterId, c])));
+            }
+        }
+
         const handleReconnecting = () => {
             if (!disposed) {
                 setIsConnected(false);
             }
         };
 
+        const handleSyncDeleteComment = (voterId: string) => {
+            if (!disposed) {
+                  setComments(prev => {
+                    const { [voterId]: _, ...rest } = prev;
+                    return rest;
+                });
+            }
+        }
+        
         const handleReconnected = () => {
             if (!disposed) {
                 setIsConnected(true);
@@ -93,6 +119,9 @@ const HostPage = () => {
         conn.on("SyncDefaultVote", handleSyncDefaultVote);
         conn.on("SyncIncludeHost", handleSyncIncludeHost);
         conn.on("SyncMyVote", handleSyncMyVote);
+        conn.on("SyncComments", handleSyncComments);
+        conn.on("SyncAllComments", handleSyncAllComments);
+        conn.on("SyncDeleteComment", handleSyncDeleteComment);
         conn.onreconnecting(handleReconnecting);
         conn.onreconnected(handleReconnected);
         conn.onclose(handleClose);
@@ -105,6 +134,7 @@ const HostPage = () => {
                     setError(null);
                     void getSessionState(conn);
                     void getVotes(conn);
+                    void getComments(conn);
                     void getDefaultVote(conn);
                     void getIncludeHost(conn);
                 }
@@ -122,7 +152,10 @@ const HostPage = () => {
             conn.off("SyncMyVote", handleSyncMyVote);
             conn.off("SyncSessionState", handleSyncSessionState);
             conn.off("SyncDefaultVote", handleSyncDefaultVote);
+            conn.off("SyncComments", handleSyncComments);
+            conn.off("SyncAllComments", handleSyncAllComments);
             conn.off("SyncIncludeHost", handleSyncIncludeHost);
+            conn.off("SyncDeleteComment", handleSyncDeleteComment);
             void conn.stop();
         };
     }, []);
@@ -164,6 +197,9 @@ const HostPage = () => {
         }
     }
 
+    const list = Object.values(comments).sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt));
+
     return (
         <div>
             <h2>Host Dashboard</h2>
@@ -177,8 +213,19 @@ const HostPage = () => {
                         <VotingPage connection={connection} votes={votes} myVote={myVote} />
                     ) : (
                         <></>
-                    )
-                    }
+                    )}
+
+                    <hr />
+                    {list.length > 0 ? (list.map((el) => (
+                        <div id={el.voterId}>
+                            <p><u>{el.voterId}</u></p>
+                            <p>{el.text}</p>
+                            <p><i>Created at: {el.createdAt}</i></p>
+                        </div>
+                    ))) : (
+                        <p>No comments published yet.</p>
+                    )}
+
                     <button
                         disabled={!isConnected}
                         onClick={handleEndSession}
