@@ -15,9 +15,6 @@ const VotingPage = ({ connection, votes, myVote }: VotingPageProps) => {
     const [isPublishing, setIsPublishing] = useState<boolean>(false);
     const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
-    const Yes: Vote = "Yes";
-    const No: Vote = "No";
-
     useEffect(() => {
         if (!connection) return;
         void getVotes(connection);
@@ -70,16 +67,16 @@ const VotingPage = ({ connection, votes, myVote }: VotingPageProps) => {
 
             <div className="button-list">
                 <button
-                    aria-pressed={myVote === Yes}
-                    onClick={() => castVote(connection, { vote: Yes })}
+                    aria-pressed={myVote === "Yes"}
+                    onClick={() => castVote(connection, { vote: "Yes" })}
                 >
-                    Yes{myVote === Yes ? " (Selected)" : ""}
+                    Yes{myVote === "Yes" ? " (Selected)" : ""}
                 </button>
                 <button
-                    aria-pressed={myVote === No}
-                    onClick={() => castVote(connection, { vote: No })}
+                    aria-pressed={myVote === "No"}
+                    onClick={() => castVote(connection, { vote: "No" })}
                 >
-                    No{myVote === No ? " (Selected)" : ""}
+                    No{myVote === "No" ? " (Selected)" : ""}
                 </button>
             </div>
 
