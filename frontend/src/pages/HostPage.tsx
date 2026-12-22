@@ -78,12 +78,27 @@ const HostPage = () => {
             }
         }
 
+        const handleSyncAllComments = (data: Comment[]) => {
+            if (!disposed) {
+                setComments(Object.fromEntries(data.map(c => [c.voterId, c])));
+            }
+        }
+
         const handleReconnecting = () => {
             if (!disposed) {
                 setIsConnected(false);
             }
         };
 
+        const handleSyncDeleteComment = (voterId: string) => {
+            if (!disposed) {
+                  setComments(prev => {
+                    const { [voterId]: _, ...rest } = prev;
+                    return rest;
+                });
+            }
+        }
+        
         const handleReconnected = () => {
             if (!disposed) {
                 setIsConnected(true);
@@ -105,6 +120,8 @@ const HostPage = () => {
         conn.on("SyncIncludeHost", handleSyncIncludeHost);
         conn.on("SyncMyVote", handleSyncMyVote);
         conn.on("SyncComments", handleSyncComments);
+        conn.on("SyncAllComments", handleSyncAllComments);
+        conn.on("SyncDeleteComment", handleSyncDeleteComment);
         conn.onreconnecting(handleReconnecting);
         conn.onreconnected(handleReconnected);
         conn.onclose(handleClose);
@@ -136,7 +153,9 @@ const HostPage = () => {
             conn.off("SyncSessionState", handleSyncSessionState);
             conn.off("SyncDefaultVote", handleSyncDefaultVote);
             conn.off("SyncComments", handleSyncComments);
+            conn.off("SyncAllComments", handleSyncAllComments);
             conn.off("SyncIncludeHost", handleSyncIncludeHost);
+            conn.off("SyncDeleteComment", handleSyncDeleteComment);
             void conn.stop();
         };
     }, []);
@@ -198,7 +217,7 @@ const HostPage = () => {
 
                     <hr />
                     {list.length > 0 ? (list.map((el) => (
-                        <div>
+                        <div id={el.voterId}>
                             <p><u>{el.voterId}</u></p>
                             <p>{el.text}</p>
                             <p><i>Created at: {el.createdAt}</i></p>

@@ -18,7 +18,6 @@ const ClientPage = () => {
 
         const handleSyncVotes = (data: number[]) => {
             if (!disposed) {
-                console.log("Vote submitted!");
                 setVotes(data);
             }
         };
@@ -50,6 +49,15 @@ const ClientPage = () => {
             }
         }
 
+        const handleSyncDeleteComment = (voterId: string) => {
+            if (!disposed) {
+                  setComments(prev => {
+                    const { [voterId]: _, ...rest } = prev;
+                    return rest;
+                });
+            }
+        }
+
         const handleReconnected = () => {
             if (!disposed) {
                 void getSessionState(conn);
@@ -62,6 +70,7 @@ const ClientPage = () => {
         conn.on("SyncMyVote", handleSyncMyVote);
         conn.on("SyncComments", handleSyncComments);
         conn.on("SyncAllComments", handleSyncAllComments);
+        conn.on("SyncDeleteComment", handleSyncDeleteComment);
         conn.onreconnected(handleReconnected);
 
         conn.start()
@@ -82,6 +91,7 @@ const ClientPage = () => {
             conn.off("SyncMyVote", handleSyncMyVote);
             conn.off("SyncComments", handleSyncComments);
             conn.off("SyncAllComments", handleSyncAllComments);
+            conn.off("SyncDeleteComment", handleSyncDeleteComment);
             void conn.stop();
         };
     }, []);

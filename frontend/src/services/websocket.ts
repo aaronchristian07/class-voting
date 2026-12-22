@@ -14,11 +14,10 @@ const sendHubMethod = async (
   methodName: string,
   ...args: unknown[]
 ) => {
-  if (connection && connection.state === HubConnectionState.Connected) {
-    await connection.send(methodName, ...args);
-  } else {
-    console.error(`[${methodName}] State is ${connection?.state.toString() ?? "NotInitialized"}: Cannot send request`);
+  if (connection?.state !== HubConnectionState.Connected) {
+    throw new Error("Not connected. Please try again.");
   }
+  await connection.invoke(methodName, ...args);
 };
 
 export const castVote = async (
@@ -73,6 +72,12 @@ export const publishComment = async (
   comment: CommentRequestDto,
 ) => {
   await sendHubMethod(connection, "PublishComment", comment);
+};
+
+export const deleteComment = async (
+  connection: HubConnection | null,
+) => {
+  await sendHubMethod(connection, "DeleteComment");
 };
 
 export const getDefaultVote = async (

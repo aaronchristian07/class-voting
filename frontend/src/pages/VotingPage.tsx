@@ -1,5 +1,5 @@
 import { type HubConnection } from "@microsoft/signalr";
-import { castVote, getMyVote, getVotes, publishComment } from "../services/websocket";
+import { castVote, deleteComment, getMyVote, getVotes, publishComment } from "../services/websocket";
 import type { Vote } from "../types/types";
 import { useEffect, useState } from "react";
 
@@ -13,6 +13,7 @@ const VotingPage = ({ connection, votes, myVote }: VotingPageProps) => {
     const [comment, setComment] = useState<string>("");
     const [error, setError] = useState<string>("");
     const [isPublishing, setIsPublishing] = useState<boolean>(false);
+    const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
     const Yes: Vote = "Yes";
     const No: Vote = "No";
@@ -39,6 +40,21 @@ const VotingPage = ({ connection, votes, myVote }: VotingPageProps) => {
         } finally {
             resetComment();
             setIsPublishing(false);
+        }
+    }
+    
+    const handleDeleteComment = async () => {
+        if (isDeleting) return;
+        setIsDeleting(true);
+        
+        try {
+            await deleteComment(connection);
+        } catch (e) {
+            const message = e instanceof Error ? e.message : "";
+            setError(message.split("HubException: ")[1] ?? "Failed to delete comment.");
+        } finally {
+            resetComment();
+            setIsDeleting(false);
         }
     }
 
@@ -69,11 +85,13 @@ const VotingPage = ({ connection, votes, myVote }: VotingPageProps) => {
 
             <textarea name="vote-note" id="" onChange={(e) => setComment(e.target.value)}></textarea><br />
             <button onClick={handlePublishComment}>Publish</button>
-            {error !== '' ? (
-                <p>{error}</p>
+            <button onClick={handleDeleteComment}>Delete</button>
+            
+            <p>{error !== '' ? (
+                error
             ) : (
-                <></>
-            )}
+                ''
+            )}</p>
 
             <br />
             <br />

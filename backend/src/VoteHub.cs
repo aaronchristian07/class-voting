@@ -192,6 +192,19 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
         }
     }
 
+    public async Task DeleteComment()
+    {
+        string voterId = ResolveVoterId();
+
+        if (!_isSessionOngoing)
+            throw new HubException("The session has ended.");
+
+        if (!_comments.TryRemove(voterId, out _))
+            throw new HubException("You have no comment to delete.");
+
+        await Clients.All.SendAsync("SyncDeleteComment", voterId);
+    }
+
     public async Task GetVotes()
     {
         int[] votesSnapshot;
