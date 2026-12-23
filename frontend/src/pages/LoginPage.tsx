@@ -7,13 +7,13 @@ const LoginPage = () => {
     const [password, setPassword] = useState<string>("");
     const [loading, setLoading] = useState<boolean>(false);
     const navigate = useNavigate();
-    
+
     const handleLogin = async () => {
         if (loading) return;
         setLoading(true);
         setError('');
         await loginApi(password)
-            .then((_) => {
+            .then(() => {
                 navigate('/host');
             })
             .catch((e) => {

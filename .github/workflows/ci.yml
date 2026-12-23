@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend Unit & Integration Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Run backend tests
+        run: dotnet test backend/tests/backend.Tests.csproj
+
+  frontend:
+    name: Frontend Lint, Build & Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test
+
+  e2e:
+    name: End-to-End Tests (Playwright)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies & Playwright browser
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Build backend
+        run: dotnet build backend/src/backend.csproj -c Release
+
+      - name: Start backend & frontend servers and run E2E tests
+        env:
+          E2E_HOST_PASSWORD: e2e-test-password
+        run: |
+          export Auth__PasswordHash="$(dotnet run --no-build -c Release --project backend/src/backend.csproj -- hash-password "$E2E_HOST_PASSWORD")"
+          export Auth__JwtKey="$(openssl rand -base64 32)"
+
+          dotnet run --no-build -c Release --project backend/src/backend.csproj --no-launch-profile --urls http://localhost:5049 &
+          BACKEND_PID=$!
+
+          (cd frontend && npm run dev -- --port 5173 --host 127.0.0.1) &
+          FRONTEND_PID=$!
+
+          trap 'kill $BACKEND_PID $FRONTEND_PID 2>/dev/null || true' EXIT
+
+          timeout 30 bash -c 'until curl -sf http://localhost:5049/ >/dev/null && curl -sf http://localhost:5173/ >/dev/null; do sleep 1; done'
+
+          cd frontend && npm run test:e2e
+
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7

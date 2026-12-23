@@ -1,0 +1,10 @@
+• users are split to two roles: host and client 
+
+• clients can cast votes (Boolean)
+• clients can upsert one comment
+• clients view their own comments and votes, by default they cannot view other comments or votes
+• can see other comments only if host allows it
+• clients can upvote comments if they can view them
+
+• host can see all votes and comments
+• host can set a default vote option, which clients will automatically select on first page load

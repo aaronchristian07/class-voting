@@ -50,7 +50,7 @@ export const logoutApi = async (): Promise<void> => {
             null, {
             withCredentials: true,
         })
-        .then((_) => {
+        .then(() => {
             _accessToken = '';
         })
         .catch((e) => {

@@ -52,3 +52,5 @@ app.MapGet("/", () => "Hello Bananas!");
 app.MapHub<VoteHub>("/hubs/vote");
 
 app.Run();
+
+public partial class Program;
