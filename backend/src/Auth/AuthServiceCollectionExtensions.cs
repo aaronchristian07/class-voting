@@ -17,14 +17,32 @@ public static class AuthServiceCollectionExtensions
         services.AddSingleton<RefreshTokenStore>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(jwt => jwt.TokenValidationParameters = new TokenValidationParameters
+            .AddJwtBearer(jwt =>
             {
-                IssuerSigningKey = options.SigningKey,
-                ValidIssuer = AuthOptions.Issuer,
-                ValidAudience = AuthOptions.Audience,
-                ValidateIssuerSigningKey = true,
-                ValidateLifetime = true,
-                ClockSkew = TimeSpan.FromSeconds(10),
+                jwt.MapInboundClaims = false;
+                jwt.TokenValidationParameters = new TokenValidationParameters
+                {
+                    IssuerSigningKey = options.SigningKey,
+                    ValidIssuer = AuthOptions.Issuer,
+                    ValidAudience = AuthOptions.Audience,
+                    ValidateIssuerSigningKey = true,
+                    ValidateLifetime = true,
+                    RoleClaimType = "role",
+                    ClockSkew = TimeSpan.FromSeconds(10),
+                };
+                jwt.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var accessToken = context.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(accessToken) &&
+                            context.HttpContext.Request.Path.StartsWithSegments("/hubs/vote"))
+                        {
+                            context.Token = accessToken;
+                        }
+                        return Task.CompletedTask;
+                    }
+                };
             });
         services.AddAuthorization();
         
