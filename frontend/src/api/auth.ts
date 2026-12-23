@@ -1,13 +1,14 @@
 import axios from "axios"
 
 let _accessToken: string = '';
+export const getAccessToken = () => _accessToken;
 
 interface LoginRequest {
     password: string,
 }
 
 export const loginApi = async (
-   password: string, 
+    password: string,
 ): Promise<void> => {
     return axios
         .post(`/api/auth/login`, {
@@ -27,7 +28,7 @@ export const loginApi = async (
 
 export const refreshApi = async (): Promise<void> => {
     return axios
-        .post('/api/auth/refresh', 
+        .post('/api/auth/refresh',
             null, {
             withCredentials: true,
         })
@@ -45,12 +46,12 @@ export const refreshApi = async (): Promise<void> => {
 
 export const logoutApi = async (): Promise<void> => {
     return axios
-        .post('/api/auth/logout', 
+        .post('/api/auth/logout',
             null, {
             withCredentials: true,
         })
         .then((_) => {
-            
+            _accessToken = '';
         })
         .catch((e) => {
             if (e instanceof Error) throw e;

@@ -13,7 +13,10 @@ public sealed class TokenService(AuthOptions options)
     {
         Issuer = AuthOptions.Issuer,
         Audience = AuthOptions.Audience,
-        Subject = new ClaimsIdentity([new Claim("sub", "host")]),
+        Subject = new ClaimsIdentity([
+            new Claim("sub", "host"),
+            new Claim("role", "host"),
+        ]),
         Expires = DateTime.UtcNow + AuthOptions.AccessLifetime,
         SigningCredentials = _credentials,
     });

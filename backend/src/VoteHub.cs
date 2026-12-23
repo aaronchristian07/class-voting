@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
 namespace backend;
@@ -240,6 +241,7 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
         await Clients.Caller.SendAsync("SyncSessionState", state);
     }
 
+    [Authorize(Roles = "host")]
     public async Task ToggleSessionState()
     {
         string state;
@@ -312,6 +314,7 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
         }
     }
 
+    [Authorize(Roles = "host")]
     public async Task SetDefaultVote(string? defaultVote)
     {
         string? normalized;
@@ -330,6 +333,7 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
         await Clients.All.SendAsync("SyncDefaultVote", normalized);
     }
 
+    [Authorize(Roles = "host")]
     public async Task SetIncludeHost(bool include)
     {
         lock (_lock)
@@ -352,6 +356,7 @@ public class VoteHub(IHubContext<VoteHub> hubContext) : Hub
         await Clients.Caller.SendAsync("SyncDefaultVote", normalized);
     }
 
+    [Authorize(Roles = "host")]
     public async Task GetIncludeHost()
     {
         bool include;

@@ -1,9 +1,12 @@
 import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection } from "@microsoft/signalr"
 import type { CommentRequestDto, VoteRequestDto } from "../types/types"
+import { getAccessToken } from "../api/auth";
 
 export const createVoteConnection = (): HubConnection => {
   return new HubConnectionBuilder()
-    .withUrl("/hubs/vote")
+    .withUrl("/hubs/vote", {
+      accessTokenFactory: () => getAccessToken(),
+    })
     .withAutomaticReconnect()
     .configureLogging(LogLevel.Debug)
     .build();
