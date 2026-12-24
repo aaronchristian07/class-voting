@@ -9,20 +9,30 @@ const CommentList = ({ comments }: CommentListProps) => {
         b.createdAt.localeCompare(a.createdAt),
     );
 
-    if (list.length === 0) {
-        return <p>No comments published yet.</p>;
-    }
-
     return (
-        <>
-            {list.map((el) => (
-                <div key={el.voterId} id={el.voterId}>
-                    <p><u>{el.voterId}</u></p>
-                    <p>{el.text}</p>
-                    <p><i>Created at: {el.createdAt}</i></p>
+        <section className="stack" aria-label="Comments">
+            <h3 className="section-title">
+                Notes {list.length > 0 ? `(${list.length})` : ""}
+            </h3>
+
+            {list.length === 0 ? (
+                <div className="empty-state">
+                    No comments published yet. Share a short note with the class above.
                 </div>
-            ))}
-        </>
+            ) : (
+                <div className="comment-list">
+                    {list.map((el) => (
+                        <article key={el.voterId} id={el.voterId} className="comment-item">
+                            <div className="comment-meta">
+                                <span className="comment-author">{el.voterId}</span>
+                                <span className="comment-time">Created at: {el.createdAt}</span>
+                            </div>
+                            <p className="comment-body">{el.text}</p>
+                        </article>
+                    ))}
+                </div>
+            )}
+        </section>
     );
 };
 

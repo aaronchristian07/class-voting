@@ -1,6 +1,7 @@
 import LoadingPage from "./LoadingPage";
 import VotingPage from "./VotingPage";
 import CommentList from "../components/CommentList";
+import AppShell from "../components/AppShell";
 import { useVoteConnection } from "../hooks/useVoteConnection";
 import { getMyVote } from "../services/websocket";
 
@@ -17,22 +18,28 @@ const ClientPage = () => {
     });
 
     return (
-        <div>
-            {currentState === "Loading"
-                ? (
-                    <LoadingPage />
-                )
-                : (
-                    <div>
-                        <h2>Voting</h2>
-                        <p>Voting session title</p>
-                        <VotingPage connection={connection} votes={votes} myVote={myVote} />
-                        <hr />
-                        <CommentList comments={comments} />
+        <AppShell>
+            {currentState === "Loading" ? (
+                <LoadingPage />
+            ) : (
+                <div className="stack">
+                    <div className="page-header" style={{ marginBottom: 0 }}>
+                        <h2 className="page-title">Voting</h2>
+                        <p className="page-subtitle">Voting page</p>
                     </div>
-                )
-            }
-        </div>
+
+                    <VotingPage
+                        connection={connection}
+                        votes={votes}
+                        myVote={myVote}
+                    />
+
+                    <hr className="divider" />
+
+                    <CommentList comments={comments} />
+                </div>
+            )}
+        </AppShell>
     );
 };
 
