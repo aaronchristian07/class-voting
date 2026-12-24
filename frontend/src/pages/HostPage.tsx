@@ -79,8 +79,19 @@ const HostPage = () => {
     const statusVariant = error
         ? "status-pill--error"
         : isConnected
-          ? "status-pill--success"
-          : "";
+            ? "status-pill--success"
+            : "";
+
+    const endSessionButton = (
+        <button
+            type="button"
+            className="btn btn--warm"
+            disabled={!isConnected}
+            onClick={handleEndSession}
+        >
+            End Session
+        </button>
+    );
 
     return (
         <AppShell
@@ -115,34 +126,24 @@ const HostPage = () => {
 
                 {sessionState === "Ongoing" ? (
                     <div className="stack">
-                        <div className="card stack">
-                            <VoteTally
-                                title="Results"
-                                yesVotes={yesVotes}
-                                noVotes={noVotes}
-                            />
-
-                            <div className="btn-row">
-                                <button
-                                    type="button"
-                                    className="btn btn--warm"
-                                    disabled={!isConnected}
-                                    onClick={handleEndSession}
-                                >
-                                    End Session
-                                </button>
-                            </div>
-                        </div>
-
-                        {includeHostOption && (
+                        {includeHostOption ? (
                             <VotingPage
                                 connection={connection}
                                 votes={votes}
                                 myVote={myVote}
+                                resultsAction={endSessionButton}
                             />
-                        )}
+                        ) : (
+                            <div className="card stack">
+                                <VoteTally
+                                    title="Results"
+                                    yesVotes={yesVotes}
+                                    noVotes={noVotes}
+                                />
 
-                        <hr className="divider" />
+                                <div className="btn-row">{endSessionButton}</div>
+                            </div>
+                        )}
 
                         <CommentList comments={comments} />
                     </div>

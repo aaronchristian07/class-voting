@@ -7,7 +7,7 @@ import {
     publishComment,
 } from "../services/websocket";
 import type { Vote } from "../types/types";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import StatusAlert from "../components/StatusAlert";
 import VoteTally from "../components/VoteTally";
 
@@ -15,9 +15,15 @@ interface VotingPageProps {
     connection: HubConnection | null;
     votes: number[];
     myVote: Vote | null;
+    resultsAction?: ReactNode;
 }
 
-const VotingPage = ({ connection, votes, myVote }: VotingPageProps) => {
+const VotingPage = ({
+    connection,
+    votes,
+    myVote,
+    resultsAction,
+}: VotingPageProps) => {
     const [comment, setComment] = useState<string>("");
     const [error, setError] = useState<string>("");
     const [success, setSuccess] = useState<string>("");
@@ -87,14 +93,17 @@ const VotingPage = ({ connection, votes, myVote }: VotingPageProps) => {
     const yesVotes = votes[0] ?? 0;
     const noVotes = votes[1] ?? 0;
 
+    const checkIcon = (
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="20 6 9 17 4 12" />
+        </svg>
+    );
+
     return (
         <div className="stack">
             <div className="card stack">
                 <div className="ballot-status">
                     <span>Cast your ballot</span>
-                    <span>
-                        Your vote: <strong>{myVote ?? "None"}</strong>
-                    </span>
                 </div>
 
                 <div className="ballot-grid" role="group" aria-label="Vote options">
@@ -111,11 +120,7 @@ const VotingPage = ({ connection, votes, myVote }: VotingPageProps) => {
                             )}
                         </span>
                         <span className="ballot-check" aria-hidden="true">
-                            {myVote === "Yes" && (
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg>
-                            )}
+                            {myVote === "Yes" && checkIcon}
                         </span>
                     </button>
 
@@ -132,18 +137,15 @@ const VotingPage = ({ connection, votes, myVote }: VotingPageProps) => {
                             )}
                         </span>
                         <span className="ballot-check" aria-hidden="true">
-                            {myVote === "No" && (
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg>
-                            )}
+                            {myVote === "No" && checkIcon}
                         </span>
                     </button>
                 </div>
             </div>
 
-            <div className="card">
+            <div className="card stack">
                 <VoteTally title="Results" yesVotes={yesVotes} noVotes={noVotes} />
+                {resultsAction && <div className="btn-row">{resultsAction}</div>}
             </div>
 
             <div className="card stack">

@@ -40,10 +40,6 @@ const VoteTally = ({ title, yesVotes, noVotes }: VoteTallyProps) => {
                     </div>
                 </div>
             </div>
-
-            <p className="tally-summary">
-                Yes: {yesVotes} | No: {noVotes}
-            </p>
         </section>
     );
 };

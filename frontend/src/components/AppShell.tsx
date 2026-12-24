@@ -16,8 +16,8 @@ const AppShell = ({
         width === "wide"
             ? "app-main app-main--wide"
             : width === "narrow"
-              ? "app-main app-main--narrow"
-              : "app-main";
+                ? "app-main app-main--narrow"
+                : "app-main";
 
     return (
         <div className="app-shell">

@@ -25,7 +25,6 @@ const ClientPage = () => {
                 <div className="stack">
                     <div className="page-header" style={{ marginBottom: 0 }}>
                         <h2 className="page-title">Voting</h2>
-                        <p className="page-subtitle">Voting page</p>
                     </div>
 
                     <VotingPage
@@ -33,8 +32,6 @@ const ClientPage = () => {
                         votes={votes}
                         myVote={myVote}
                     />
-
-                    <hr className="divider" />
 
                     <CommentList comments={comments} />
                 </div>

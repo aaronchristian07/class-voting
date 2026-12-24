@@ -68,6 +68,7 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -174,8 +175,8 @@ textarea {
   box-shadow: var(--shadow-card);
 }
 
-.card + .card,
-.stack > * + * {
+.card+.card,
+.stack>*+* {
   margin-top: 1.25rem;
 }
 
@@ -473,7 +474,7 @@ textarea {
 
 .field-label {
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--text);
 }
 
@@ -642,11 +643,13 @@ textarea {
 }
 
 @keyframes pulse-ring {
+
   0%,
   100% {
     transform: scale(1);
     opacity: 1;
   }
+
   50% {
     transform: scale(1.06);
     opacity: 0.78;
