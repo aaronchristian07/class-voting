@@ -37,9 +37,9 @@ test.describe("Host & Voter End-to-End Flow", () => {
       await expect(hostPage.getByRole("button", { name: "End Session" })).toBeVisible();
       await expect(voterPage.getByRole("heading", { name: "Voting" })).toBeVisible();
 
-      // 4. Voter casts Yes vote -> Host sees Yes: 1
+      // 4. Voter casts Yes vote -> Host sees 1 (100%) on Yes
       await voterPage.getByRole("button", { name: /yes/i }).click();
-      await expect(hostPage.getByText("Yes: 1 | No: 0")).toBeVisible();
+      await expect(hostPage.getByText("1 (100%)")).toBeVisible();
 
       // 5. Host ends session -> Host sees Final Votes, Voter returns to Loading
       await hostPage.getByRole("button", { name: "End Session" }).click();

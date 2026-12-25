@@ -1,0 +1,50 @@
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #0D1821;
+  --surface: #162330;
+  --surface-sunken: #101D29;
+
+  /* Text */
+  --text: #F0F4EF;
+  --text-muted: #9AA9B8;
+
+  /* Borders */
+  --border: #2A3A4A;
+  --border-strong: #5F7285;
+
+  /* Accent */
+  --accent: #B4CDED;
+  --accent-hover: #CBDCF3;
+  --accent-subtle: rgba(180, 205, 237, 0.10);
+  --on-accent: #0D1821;
+
+  /* Selected option state */
+  --selected-bg: #344966;
+  --selected-ring: #B4CDED;
+
+  /* Warm accent */
+  --warm: #D98B5F;
+  --warm-hover: #E69D74;
+  --on-warm: #0D1821;
+
+  /* Success */
+  --success: #6FBF92;
+  --success-bg: #163528;
+  --success-border: #2F6A4D;
+  --success-text: #9AD7B3;
+
+  /* Error */
+  --error: #E8827A;
+  --error-bg: #3A1F26;
+  --error-border: #7A3A3F;
+  --error-text: #F2A9A2;
+
+  /* Elevation & geometry */
+  --shadow-card: 0 1px 2px rgba(4, 9, 14, 0.35), 0 8px 24px rgba(4, 9, 14, 0.30);
+  --shadow-control: 0 1px 2px rgba(4, 9, 14, 0.35);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
