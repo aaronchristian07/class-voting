@@ -17,6 +17,18 @@ const ClientPage = () => {
         onReconnected: (conn) => void getMyVote(conn),
     });
 
+    // TODO: Replace with publicVotes / publicComments state once implemented.
+    // const votingSubtitle =
+    //     publicVotes && publicComments
+    //         ? "Cast your vote, publish a comment, and view live votes and comments from the class."
+    //         : !publicVotes && publicComments
+    //           ? "Cast your vote, publish a comment, and view live comments from the class."
+    //           : publicVotes && !publicComments
+    //             ? "Cast your vote, publish a comment, and view live votes from the class."
+    //             : "Cast your vote and publish a comment.";
+    const votingSubtitle =
+        "Cast your vote, publish a comment, and view live votes and comments from the class.";
+
     return (
         <AppShell>
             {currentState === "Loading" ? (
@@ -25,6 +37,7 @@ const ClientPage = () => {
                 <div className="stack">
                     <div className="page-header" style={{ marginBottom: 0 }}>
                         <h2 className="page-title">Voting</h2>
+                        <p className="page-subtitle">{votingSubtitle}</p>
                     </div>
 
                     <VotingPage

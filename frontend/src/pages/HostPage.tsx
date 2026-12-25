@@ -117,15 +117,17 @@ const HostPage = () => {
             }
         >
             <div className="stack">
-                <div className="page-header" style={{ marginBottom: 0 }}>
-                    <h2 className="page-title">Host Dashboard</h2>
-                    <p className="page-subtitle">
-                        Configure session defaults, open polling, and review live class responses.
-                    </p>
-                </div>
-
                 {sessionState === "Ongoing" ? (
                     <div className="stack">
+                        <div className="page-header" style={{ marginBottom: 0 }}>
+                            <h2 className="page-title">Voting</h2>
+                            <p className="page-subtitle">
+                                {includeHostOption
+                                    ? "Cast your vote, publish a comment, and view live votes and comments from the class."
+                                    : "View live votes and published comments from the class."}
+                            </p>
+                        </div>
+
                         {includeHostOption ? (
                             <VotingPage
                                 connection={connection}
@@ -148,28 +150,45 @@ const HostPage = () => {
                         <CommentList comments={comments} />
                     </div>
                 ) : showFinalResults ? (
-                    <div className="card stack">
-                        <VoteTally
-                            title="Final Votes"
-                            yesVotes={finalYesVotes}
-                            noVotes={finalNoVotes}
-                        />
+                    <div className="stack">
+                        <div className="page-header" style={{ marginBottom: 0 }}>
+                            <h2 className="page-title">Results</h2>
+                            <p className="page-subtitle">
+                                The final tally of the class votes.
+                            </p>
+                        </div>
 
-                        <div className="btn-row">
-                            <button
-                                type="button"
-                                className="btn btn--primary"
-                                onClick={() => setShowFinalResults(false)}
-                            >
-                                Return to Settings
-                            </button>
+                        <div className="card stack">
+                            <VoteTally
+                                title="Final Votes"
+                                yesVotes={finalYesVotes}
+                                noVotes={finalNoVotes}
+                            />
+
+                            <div className="btn-row">
+                                <button
+                                    type="button"
+                                    className="btn btn--primary"
+                                    onClick={() => setShowFinalResults(false)}
+                                >
+                                    Return to Settings
+                                </button>
+                            </div>
                         </div>
                     </div>
                 ) : (
-                    <div className="card stack">
-                        <h3 className="section-title" style={{ marginBottom: 0 }}>
-                            Session Settings
-                        </h3>
+                    <div className="stack">
+                        <div className="page-header" style={{ marginBottom: 0 }}>
+                            <h2 className="page-title">Settings</h2>
+                            <p className="page-subtitle">
+                                Configure options for the class voting session.
+                            </p>
+                        </div>
+
+                        <div className="card stack">
+                            <h3 className="section-title" style={{ marginBottom: 0 }}>
+                                Session Settings
+                            </h3>
 
                         <fieldset
                             className="settings-fieldset"
@@ -249,15 +268,16 @@ const HostPage = () => {
                             </div>
                         </fieldset>
 
-                        <div className="btn-row">
-                            <button
-                                type="button"
-                                className="btn btn--warm"
-                                disabled={!isConnected}
-                                onClick={() => void toggleSessionState(connection)}
-                            >
-                                Start Session
-                            </button>
+                            <div className="btn-row">
+                                <button
+                                    type="button"
+                                    className="btn btn--warm"
+                                    disabled={!isConnected}
+                                    onClick={() => void toggleSessionState(connection)}
+                                >
+                                    Start Session
+                                </button>
+                            </div>
                         </div>
                     </div>
                 )}
